@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P&L 4 bộ — bản minh họa (CPS/CAC)</title>
+<style>
+/* P&L Offline đầy đủ làm xương sống, mỗi dòng nối ra Đơn vị kinh tế → KPI → Hành động.
+   4 cột: Bộ1 P&L (bậc biên) · Bộ2 UE · Bộ3 Mục tiêu-KPI · Bộ4 Hành động. Palette olive/gold/cream. */
+:root{
+--bg:#F7F6EB;--surface:#FFFFFF;--ink:#2E3119;--soft:#5A5C45;--muted:#8A8B6F;
+--olive:#657935;--olive-d:#4A5524;--gold:#B8941F;--gold-s:#8A6D10;
+--sage:#E4E8CF;--sage-d:#D6DBBD;--line:#C9C6AE;--terra:#A6503C;--terra-bg:#F3E4E0;
+--c-pl:#4A5524;--c-ue:#A6503C;--c-kpi:#8A6D10;--c-act:#657935;--neg:#A6503C;
+--font-d:"Playfair Display",Georgia,serif;--font-b:"Be Vietnam Pro","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+--bg:#1C1E14;--surface:#262920;--ink:#EEEFE2;--soft:#B4B79C;--muted:#8A8B6F;
+--olive:#A7BD5E;--olive-d:#C4CC9E;--gold:#D8C14E;--gold-s:#D8C14E;
+--sage:#333827;--sage-d:#2B301F;--line:#444A30;--terra:#D08A6E;--terra-bg:#33231E;
+--c-pl:#C4CC9E;--c-ue:#D08A6E;--c-kpi:#D8C14E;--c-act:#A7BD5E;--neg:#D08A6E;color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+--bg:#1C1E14;--surface:#262920;--ink:#EEEFE2;--soft:#B4B79C;--muted:#8A8B6F;
+--olive:#A7BD5E;--olive-d:#C4CC9E;--gold:#D8C14E;--gold-s:#D8C14E;
+--sage:#333827;--sage-d:#2B301F;--line:#444A30;--terra:#D08A6E;--terra-bg:#33231E;
+--c-pl:#C4CC9E;--c-ue:#D08A6E;--c-kpi:#D8C14E;--c-act:#A7BD5E;--neg:#D08A6E;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-b);line-height:1.4;margin:0}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:1.8rem 3rem}
+h1{text-wrap:balance;margin:0}
+.eyebrow{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-s);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.head{text-align:center;border-bottom:2px solid var(--line);padding-bottom:1.1rem;margin-bottom:1rem}
+.head h1{font-family:var(--font-d);font-size:clamp(1.5rem,4vw,2.1rem);color:var(--olive);font-weight:800;margin:.4rem 0 .3rem}
+.head p{font-size:.85rem;color:var(--soft);max-width:72ch;margin:.3rem auto 0}
+.tabs{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:1rem 0 .3rem}
+.tabs button{font-family:var(--font-b);font-size:.82rem;font-weight:600;color:var(--olive-d);background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:.5rem 1.2rem;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--olive);color:#F3F5EC;border-color:var(--olive)}
+:root:not([data-theme="light"]) .tabs button[aria-selected="true"],:root[data-theme="dark"] .tabs button[aria-selected="true"]{color:#1C1E14}
+.tabs button:focus-visible{outline:2px solid var(--gold-s);outline-offset:2px}
+.leadNote{text-align:center;font-size:.82rem;color:var(--soft);max-width:74ch;margin:.7rem auto .4rem;min-height:2rem}
+.leadNote b{color:var(--gold-s)}
+.chips{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;font-size:.72rem;margin:.9rem 0 1rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;padding:.25rem .6rem;border-radius:16px;border:1px solid var(--line)}
+.sq{width:.7rem;height:.7rem;border-radius:3px;flex:none}
+.sq-pl{background:var(--c-pl)}.sq-ue{background:var(--c-ue)}.sq-kpi{background:var(--c-kpi)}.sq-act{background:var(--c-act)}
+
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.t{width:100%;border-collapse:collapse;font-size:.79rem;min-width:1060px}
+.t thead th{font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;font-weight:700;padding:.5rem .65rem;text-align:left;color:#fff;vertical-align:bottom;position:sticky;top:0;z-index:3}
+.t th.h-pl{background:var(--c-pl)}.t th.h-ue{background:var(--c-ue)}.t th.h-kpi{background:var(--c-kpi)}.t th.h-act{background:var(--c-act)}
+:root:not([data-theme="light"]) .t thead th,:root[data-theme="dark"] .t thead th{color:#1C1E14}
+.t td{padding:.5rem .65rem;border-bottom:1px solid var(--line);vertical-align:top;background:var(--surface)}
+.t td+td{border-left:1px solid var(--line)}
+.t .c-pl{width:20%}.t .c-ue{width:18%}.t .c-kpi{width:36%}.t .c-act{width:26%}
+.t{min-width:1180px}
+
+/* cột P&L */
+.plname{font-weight:600;color:var(--ink)}
+.plname .amt{float:right;font-variant-numeric:tabular-nums;color:var(--soft);font-weight:500}
+.plname.minus .amt{color:var(--neg)}
+.plname.minus .amt::before{content:"− "}
+.plname small{display:block;color:var(--muted);font-size:.67rem;font-weight:400;margin-top:.1rem}
+tr.sub .c-pl{padding-left:1.3rem}
+tr.sub .plname{font-weight:400;color:var(--soft)}
+/* dòng bậc biên */
+tr.mg td{background:var(--sage-d)}
+tr.mg .plname{font-weight:800;color:var(--olive-d)}
+tr.mg .plname .amt{color:var(--olive-d);font-weight:800}
+tr.ebitda td{background:var(--olive)}
+tr.ebitda .plname,tr.ebitda .plname .amt{color:#F3F5EC;font-weight:800}
+:root:not([data-theme="light"]) tr.ebitda .plname,:root:not([data-theme="light"]) tr.ebitda .plname .amt,:root[data-theme="dark"] tr.ebitda .plname,:root[data-theme="dark"] tr.ebitda .plname .amt{color:#1C1E14}
+tr.mg td:not(.c-pl),tr.ebitda td:not(.c-pl){color:var(--muted);font-style:italic;font-size:.72rem}
+
+/* cột UE — công thức đơn vị kinh tế (dạng nhân) */
+.ue{font-weight:600;color:var(--c-ue)}
+.ue .f{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.68rem;color:var(--muted);font-weight:400;margin-top:.12rem;font-style:normal}
+/* cột KPI — công thức bung cấp ở trên, dưới là 2-3 KPI chính ★ */
+.kpiform{font-size:.72rem;color:var(--soft);line-height:1.3;background:var(--sage-d);border-radius:7px;padding:.4rem .5rem;margin-bottom:.4rem}
+.kpiform b{color:var(--ink);font-weight:700}
+.kpilist{list-style:none;margin:0 0 .3rem;padding:0;display:flex;flex-direction:column;gap:.28rem}
+.kpilist li.star{font-size:.76rem;color:var(--ink);font-weight:600;line-height:1.28;background:var(--terra-bg);border:1px solid var(--terra);border-radius:6px;padding:.24rem .45rem .24rem 1.55rem;position:relative}
+.kpilist li .st{position:absolute;left:.45rem;top:.24rem;color:var(--terra);font-size:.72rem}
+.c-kpi .own{display:block;font-size:.68rem;color:var(--muted);margin-top:.2rem}
+.c-kpi .own b{color:var(--soft);font-weight:600}
+.kpinote{font-size:.72rem;color:var(--muted);font-style:italic}
+/* cột hành động */
+.act{color:var(--soft);font-size:.76rem}
+.act .a{display:block;margin-bottom:.25rem}
+.act .a b{color:var(--ink);font-weight:600}
+.act .q{display:inline-block;font-size:.62rem;background:var(--sage);border:1px solid var(--line);border-radius:5px;padding:.02rem .3rem;color:var(--olive-d);margin-right:.3rem;vertical-align:middle}
+.act .q.qdd{background:var(--terra-bg);border-color:var(--terra);color:var(--terra);font-weight:700}
+.act .d{color:var(--terra);font-size:.67rem}
+
+@media (max-width:760px){
+  .t,.t tbody,.t tr{display:block;width:100%}
+  .t thead{display:none}
+  .t{min-width:0}
+  .t tr{border:1px solid var(--line);border-radius:10px;margin-bottom:.7rem;overflow:hidden;background:var(--surface)}
+  .t td{display:block;border:none!important;border-bottom:1px solid var(--line)!important}
+  .t td:last-child{border-bottom:none!important}
+  .t td::before{content:attr(data-h);display:block;font-size:.6rem;letter-spacing:.05em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:.2rem}
+  .t td.c-pl::before{color:var(--c-pl)}.t td.c-ue::before{color:var(--c-ue)}.t td.c-kpi::before{color:var(--c-kpi)}.t td.c-act::before{color:var(--c-act)}
+  tr.mg td.c-pl,tr.ebitda td.c-pl{font-size:1rem}
+}
+.foot{margin-top:1.3rem;background:var(--sage);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem}
+.foot .hd{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--olive-d);font-weight:600;margin-bottom:.4rem}
+.foot p{margin:.22rem 0;font-size:.83rem;color:var(--soft)}
+.foot b{color:var(--ink)}
+.note{margin-top:1rem;font-size:.74rem;color:var(--muted);text-align:center}
+.note b{color:var(--terra)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="head">
+<div class="eyebrow">BẢN MINH HỌA (có CPS/CAC) · để đối chiếu với bản số thật Finance</div>
+<h1 id="mainTitle">P&amp;L Offline → Đơn vị kinh tế → KPI → Hành động</h1>
+<p>Mỗi dòng P&amp;L đọc ngang sang phải: cấu thành từ đơn vị kinh tế nào, mục tiêu-KPI bao nhiêu và ai giữ, dự án nào kéo nó. Cột % trên doanh thu thuần (chuẩn hóa = 100).</p>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Chọn kênh">
+<button type="button" role="tab" id="tab-off" aria-selected="true">Offline</button>
+<button type="button" role="tab" id="tab-on" aria-selected="false">Online</button>
+<button type="button" role="tab" id="tab-com" aria-selected="false">Tổng công ty</button>
+</div>
+<p class="leadNote" id="leadNote"></p>
+
+<div class="chips">
+<span class="chip"><i class="sq sq-pl"></i> Bộ 1 · P&amp;L</span>
+<span class="chip"><i class="sq sq-ue"></i> Bộ 2 · Đơn vị kinh tế</span>
+<span class="chip"><i class="sq sq-kpi"></i> Bộ 3 · Mục tiêu-KPI</span>
+<span class="chip"><i class="sq sq-act"></i> Bộ 4 · Hành động</span>
+</div>
+
+<div class="scroll">
+<table class="t">
+<thead><tr>
+<th class="h-pl c-pl">Bộ 1 · Dòng P&amp;L (% DT thuần)</th>
+<th class="h-ue c-ue">Bộ 2 · Đơn vị kinh tế cấu thành</th>
+<th class="h-kpi c-kpi">Bộ 3 · KPI bóc nhỏ — ★ quan trọng nhất (chủ)</th>
+<th class="h-act c-act">Bộ 4 · Dự án hành động</th>
+</tr></thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+
+<section class="foot">
+<div class="hd">Nguyên tắc nối 4 bộ</div>
+<p><b>Mỗi dòng P&amp;L phải có đủ 4 ô.</b> Dòng nào cột Hành động trống = con số mục tiêu không có ai kéo → chỗ hổng của kế hoạch +25%.</p>
+<p><b>Đơn vị kinh tế dạng nhân:</b> mỗi dòng = Số lượng × Đơn giá (hoặc biên/đơn vị). Bậc biên cũng viết dạng nhân — Số đơn × Biên/đơn — để đồng nhất và đọc được "mỗi đơn còn lại bao nhiêu ở tầng này".</p>
+<p><b>CM2</b> viết theo Số cửa hàng × CM2/cửa hàng — dòng quyết mở/đóng cửa hàng.</p>
+<p><b>Cột KPI có 2 phần:</b> ô nền xám là <b>công thức bung cấp</b> của dòng đó; bên dưới là <b>2–3 KPI chính ★</b> chọn ra để đặt mục tiêu cam kết. KPI không lặp % của P&L — đây là chỉ số con để kéo cho % ở P&L về.</p>
+<p><b>Chủ sở hữu ở cột KPI</b> là người cam kết con số. Dòng đồng sở hữu phải tách: ai giữ số lượng, ai giữ đơn giá.</p>
+<p><b>Nhãn hành động:</b> <b>Q1–Q3</b> = dự án theo quý. <b style="color:var(--terra)">ĐD</b> = đường dẫn ứng viên rút từ 2 buổi họp (chiến lược & phương pháp Mialala) — là hướng đi để kiểm chứng, chưa phải cam kết có người & deadline. Chốt bộ mục tiêu xong mới nâng ĐD thành dự án.</p>
+</section>
+<p class="note"><b>Bản minh họa (đối chiếu)</b> — số là cơ cấu % giả định (DTT=100), GIỮ các đơn vị kinh tế gốc CPS & CAC để rà soát. Cấu trúc 6 bậc gọn (chưa tách PFM1/2/3). Bản số thật Finance là artifact riêng.</p>
+
+<script>
+// Mỗi dòng: kind; pl tên, amt, sub; ue công thức (dạng nhân); uef chú thích;
+// kpis = DANH SÁCH KPI bóc tận cùng — mỗi cái [tên+định nghĩa, star?]; own chủ sở hữu; act dự án
+// KPI KHÔNG lặp % của P&L; là chỉ số con để kéo cho % ở P&L về.
+// ===== Số thật YTD T1–T10/2026 (Finance pack 06/12) · chuẩn hóa DTT=100 =====
+// Cấu trúc waterfall Finance 7 bậc: DTT → GM → CM1 → CM2(4-wall) → OM → EBITDA → EBT
+// PFM tách 3: PFM1 ads/booking/affiliate · PFM2 phí sàn · PFM3 khuyến mãi/freeship/túi/ship
+// Khấu hao đẩy xuống IDA (CM2 là 4-wall trước khấu hao)
+
+// ---------- TỔNG CÔNG TY (số thật đầy đủ) ----------
+// ===== BẢN CŨ (minh họa, chuẩn hóa DTT=100) — giữ CPS, CAC để đối chiếu =====
+// Cấu trúc: DTT → GM → CM1 → CM2 → OM → EBITDA → EBT. Performance = Số đơn × CPS; Branding có CAC.
+
+// ---------- OFFLINE ----------
+const ROWS_OFF=[
+ {k:"top", pl:"Doanh thu gộp", amt:"105,0",
+  ue:"Số đơn × AOV", uef:"(trước chiết khấu, hoàn)",
+  kpis:[], own:"KD Offline", topNote:"Nền — KPI đặt ở dòng Doanh thu thuần bên dưới",
+  acts:[]},
+
+ {k:"sub minus", pl:"Chiết khấu / khuyến mãi", amt:"3,5", sub:"voucher theo nguồn",
+  ue:"Số đơn có KM × CK TB/đơn", uef:"",
+  kpiF:"<b>Chiết khấu</b> = Số đơn có KM (% đơn KM × tổng đơn) × CK TB/đơn KM (theo nguồn voucher)",
+  kpis:[
+   ["Tỷ lệ đơn KHÔNG chiết khấu ≥ 90% tổng đơn (kỷ luật giá)",1],
+   ["% đơn có khuyến mãi = số đơn KM ÷ tổng đơn",1],
+   ["CK TB/đơn KM = tổng giá trị CK ÷ số đơn KM",1]
+  ], own:"MKT · KD",
+  acts:[{t:"Siết quy tắc phát voucher theo nguồn",q:"Q1",d:"giảm CK không kiểm soát"}]},
+
+ {k:"sub minus", pl:"Hàng bán trả lại", amt:"1,5", sub:"đổi trả tại CH",
+  ue:"Số đơn hoàn × Giá trị TB/đơn hoàn", uef:"",
+  kpiF:"<b>Hàng hoàn</b> = Số đơn hoàn (% đơn hoàn × tổng đơn) × Giá trị TB/đơn hoàn",
+  kpis:[
+   ["% đơn hoàn = số đơn hoàn ÷ tổng đơn",1],
+   ["% hàng hoàn bán lại được = hàng hoàn bán lại ÷ tổng hàng hoàn",1],
+   ["% hoàn do sai size/fit = đơn hoàn sai size ÷ đơn hoàn",1]
+  ], own:"KD · TNKH",
+  acts:[{t:"Tư vấn đúng size/fit giảm đổi trả",q:"Q2",d:"giảm hoàn"}]},
+
+ {k:"mg", pl:"DOANH THU THUẦN", amt:"100,0",
+  ue:"Số đơn × Doanh thu thuần/đơn", uef:"= Số đơn × AOV thuần (đồng/đơn)",
+  kpiF:"<b>Doanh thu thuần</b> = Số đơn (Traffic × CR) × AOV thuần (Số SP/đơn × Giá TB/SP sau CK)",
+  kpis:[
+   ["CR chốt tại cửa hàng = số đơn ÷ số khách vào",1],
+   ["Số đơn KH mới/ngày = traffic mới/ngày × CR mới",1],
+   ["Số đơn KH cũ/ngày = tệp KH cũ chạm/ngày × CR mua lại",1],
+   ["AOV = Số SP/đơn × Giá TB/SP",1]
+  ], own:"KD Offline",
+  acts:[
+   {t:"Chuẩn hóa kịch bản tư vấn + thử đồ, đào tạo kỹ năng chốt",q:"Q1",d:"↑ CR chốt"},
+   {t:"Khách vãng lai + event tại TTTM kéo khách mới",q:"Q2",d:"↑ đơn KH mới"},
+   {t:"Gọi lại KH cũ theo RFM + loyalty",q:"Q2",d:"↑ đơn KH cũ"},
+   {t:"Chính sách bán kèm (combo, cross-sell)",q:"Q1",d:"↑ AOV"}
+  ]},
+
+ {k:"sub", pl:"Giá vốn hàng bán (COGS)", amt:"36,0", sub:"chất liệu · gia công · phụ liệu",
+  ue:"Số SP bán × Giá vốn/SP", uef:"",
+  kpiF:"<b>Giá vốn</b> = Số SP bán × Giá vốn/SP (chất liệu + gia công + phụ liệu, theo mix ngành hàng)",
+  kpis:[
+   ["Giá vốn SP Hero + Co < 34% doanh thu thuần",1],
+   ["Giá chất liệu / sản phẩm",1],
+   ["Vòng quay tồn kho = giá vốn hàng bán ÷ tồn kho TB",1]
+  ], own:"Cung ứng · Merch",
+  acts:[{t:"Đàm phán NCC, FOB chỉ định nguyên liệu",q:"Q1",d:"↓ giá vốn/SP"},{t:"Dịch mix sang nhóm biên cao",q:"Q2",d:"↑ GM qua mix"},{t:"Phân tích SKU: đếm mã thắng / mã đi xuống, cắt mã kém",q:"ĐD",d:"A.Chung"}]},
+
+ {k:"mg", pl:"LỢI NHUẬN GỘP (GM)", amt:"64,0",
+  ue:"Số đơn × Lãi gộp/đơn", uef:"= Số đơn × (AOV thuần − giá vốn/đơn)",
+  kpiF:"<b>Lợi nhuận gộp</b> = Số đơn × Lãi gộp/đơn (AOV thuần − giá vốn/đơn)",
+  kpis:[
+   ["% đơn đạt lãi gộp > 62% = số đơn đạt ÷ tổng đơn",1],
+   ["Lãi gộp/đơn = AOV thuần − giá vốn/đơn",1]
+  ], own:"Cung ứng + Merch",
+  acts:[]},
+
+ {k:"sub", pl:"Chi phí Performance", amt:"4,0", sub:"ads chuyển đổi + CP ra đơn · biến đổi theo đơn",
+  ue:"Số đơn × CPS", uef:"CPS = chi phí bán hàng / tổng số đơn",
+  kpiF:"<b>CP Performance</b> = Số đơn × CPS · CPS = chi phí bán hàng ÷ tổng số đơn",
+  kpis:[
+   ["CPS = chi phí bán hàng / tổng số đơn",1],
+   ["CP Ads / đơn = CP ads chuyển đổi ÷ số đơn",1],
+   ["ROAS = doanh thu từ ads ÷ chi phí ads",1]
+  ], own:"KD Offline · MKT",
+  acts:[{t:"Tối ưu ads chuyển đổi theo ROAS",q:"Q2",d:"↓ CP ads/đơn"},{t:"Rút thao tác lên đơn 2ph→30s (case TGDĐ)",q:"Q2",d:"↓ CPS"}]},
+
+ {k:"sub", pl:"Trả đối tác sàn", amt:"0,0", sub:"offline bán tại CH riêng — không phát sinh",
+  ue:"— (kênh Offline = 0)", uef:"",
+  kpiF:"<b>Trả đối tác sàn</b> = 0 ở kênh Offline (bán tại cửa hàng riêng, không qua TTTM/ký gửi)",
+  kpis:[], own:"—", topNote:"Không áp dụng cho kênh Offline",
+  acts:[]},
+
+ {k:"mg", pl:"CM1 — sau bán hàng", amt:"60,0",
+  ue:"Số đơn × CM1/đơn", uef:"= Số đơn × (lãi gộp/đơn − CPS)",
+  kpiF:"<b>CM1</b> = Số đơn × CM1/đơn (lãi gộp/đơn − CPS)",
+  kpis:[
+   ["CM1/đơn = lãi gộp/đơn − CPS",1],
+   ["CPS = CP Performance ÷ số đơn (gồm ads)",1]
+  ], own:"KD Offline",
+  acts:[]},
+
+ {k:"sub", pl:"Tiền thuê mặt bằng", amt:"14,0", sub:"số m² × giá thuê/m² · CHI PHÍ CỐ ĐỊNH",
+  ue:"Số m² × Giá thuê/m²", uef:"",
+  kpiF:"<b>Tiền thuê</b> = Số m² × Giá thuê/m² (gồm phí quản lý)",
+  kpis:[
+   ["Số m² TTTM đúng mô hình = m² chuẩn hạng CH",1],
+   ["Giá thuê/m² = tiền thuê ÷ diện tích",1],
+   ["Doanh thu/m²/tháng = DT CH ÷ m²",1]
+  ], own:"KD · Vận hành",
+  acts:[{t:"Đàm phán lại hợp đồng thuê CH yếu",q:"Q2",d:"↓ thuê/m²"},{t:"Kéo chi phí mặt bằng về ~9% doanh thu; đóng CH TTTM lỗ (Vincom HN, Aeon)",q:"ĐD",d:"A.Tuấn Anh"}]},
+
+ {k:"sub", pl:"Lương & thưởng nhân viên", amt:"18,0", sub:"sale + quản lý CH + back-store · CHI PHÍ CỐ ĐỊNH",
+  ue:"Số người × Lương TB/người", uef:"toàn bộ nhân sự cửa hàng (sale + quản lý)",
+  kpiF:"<b>Lương & thưởng NV</b> = Số người (định biên/ca × số ca) × Lương TB/người",
+  kpis:[
+   ["Doanh thu/sale/tháng = DT CH ÷ số sale",1],
+   ["Định biên/ca = số nhân sự cần ÷ ca",1],
+   ["Lương TB/người = quỹ lương ÷ đầu người",1]
+  ], own:"KD Offline",
+  acts:[{t:"Định biên theo doanh thu cửa hàng",q:"Q1",d:"↑ năng suất sale"},{t:"Đào tạo tay nghề CH trưởng; kiểm tác động nghỉ việc so cùng nhóm CH",q:"ĐD",d:"audit mô thức"}]},
+
+ {k:"sub", pl:"Điện nước - tiện ích - công cụ dụng cụ", amt:"4,0", sub:"theo mùa vụ · CHI PHÍ CỐ ĐỊNH",
+  ue:"Số cửa hàng × CP tiện ích+CCDC/CH", uef:"",
+  kpiF:"<b>Điện nước · tiện ích · CCDC</b> = Số cửa hàng × CP (tiện ích + CCDC)/CH/tháng",
+  kpis:[
+   ["CP tiện ích/CH/tháng = tổng tiện ích ÷ số CH",1],
+   ["CP điện/m² = tiền điện ÷ m²",1]
+  ], own:"Vận hành",
+  acts:[{t:"Chuẩn setup tiết kiệm điện CH mới",q:"Q3",d:"↓ tiện ích"}]},
+
+ {k:"mg", pl:"CM2 — biên cửa hàng ★", amt:"24,0",
+  ue:"Số cửa hàng × CM2/cửa hàng", uef:"= Số CH × (CM1/CH − CP cố định/CH)",
+  kpiF:"<b>CM2</b> = Số cửa hàng × CM2/cửa hàng (CM1/CH − CP cố định/CH)",
+  kpis:[
+   ["CM2/cửa hàng/tháng = CM1/CH − CP cố định/CH",1],
+   ["% cửa hàng CM2 dương = số CH lãi ÷ tổng CH",1],
+   ["Điểm hòa vốn CH = CP cố định/CH ÷ CM1/đơn",1]
+  ], own:"KD Offline",
+  acts:[
+   {t:"Phân tích TOÀN BỘ cửa hàng kể cả đã đóng; tìm khung 'giá thuê 50–70tr là thắng'",q:"ĐD",d:"A.Chung + A.Tuấn Anh"},
+   {t:"2 chỉ số sống còn/CH: số tháng hoàn vốn & % EBITDA cửa hàng; SSS cửa hàng cũ +10–15%",q:"ĐD",d:"A.Tuấn Anh"}
+  ]},
+
+ {k:"sub", pl:"Branding", amt:"9,0", sub:"thu hút KH mới + giữ chân KH cũ",
+  ue:"Số KH mới × CP MKT/KH mới + Số KH cũ × CP MKT/KH cũ", uef:"= CAC (mới) + CP giữ chân (cũ)",
+  kpiF:"<b>Branding</b> = Số KH mới × CP MKT/KH mới (CAC) + Số KH cũ × CP MKT/KH cũ (CRM)",
+  kpis:[
+   ["CAC = chi phí marketing hiệu suất / số đơn mới",1],
+   ["LTV = CM2/khách × số lần mua đời sống khách",1],
+   ["LTV/CAC = giá trị vòng đời KH ÷ CAC",1],
+   ["CP MKT/KH cũ = CP CRM ÷ số KH cũ tái tiếp cận",1],
+   ["Cơ cấu khách hàng: số KH mới / số KH cũ",1]
+  ], own:"Marketing · TNKH",
+  acts:[{t:"Tối ưu kênh/sáng tạo theo CAC từng tệp",q:"Q1",d:"↓ CAC"},{t:"Chương trình gọi lại KH cũ theo RFM",q:"Q2",d:"↑ đơn cũ, rẻ hơn CAC"},{t:"Tách branding thành khoản đầu tư riêng (~1,8% DT), đo share of voice",q:"ĐD",d:"pp Mialala"}]},
+
+ {k:"mg", pl:"OM — lãi vận hành kênh", amt:"15,0",
+  ue:"Số đơn × OM/đơn", uef:"= Số đơn × (CM2/đơn − CP branding/đơn)",
+  kpiF:"<b>OM</b> = Số đơn × OM/đơn (CM2/đơn − CP branding/đơn)",
+  kpis:[
+   ["OM/đơn = CM2/đơn − CP branding/đơn",1],
+   ["CP branding/đơn = tổng branding ÷ số đơn",1]
+  ], own:"KD + MKT",
+  acts:[]},
+
+ {k:"sub", pl:"Lương hội sở", amt:"4,0", sub:"HR · IT · Kế toán · HC",
+  ue:"Số NV hội sở × Lương TB/người", uef:"",
+  kpiF:"<b>Lương hội sở</b> = Số NV hội sở × Lương TB/người (HR + IT + Kế toán + HC)",
+  kpis:[
+   ["Đủ người ghế then chốt (TP Tuyển dụng, TP Research, CVCC Sourcing, TP Merchandise)",1],
+   ["Doanh thu/NV hội sở = DT ÷ số NV hội sở",1]
+  ], own:"Hội sở",
+  acts:[{t:"Tự động hóa báo cáo, To-Cost-of-IT ≤ 3%",q:"Q2",d:"↑ năng suất/người"}]},
+
+ {k:"sub", pl:"Văn phòng", amt:"2,0", sub:"thuê VP · tiện ích · vận hành HS",
+  ue:"Số m² VP × CP/m² + CP vận hành cố định", uef:"",
+  kpiF:"<b>Văn phòng</b> = Số m² VP × CP thuê+tiện ích/m² (+ CP vận hành hội sở cố định)",
+  kpis:[
+   ["Giảm chi phí thuê VP / m²",1]
+  ], own:"Hội sở",
+  acts:[]},
+
+ {k:"sub", pl:"Kho vận", amt:"3,0", sub:"lưu kho · soạn · trung chuyển",
+  ue:"Số đơn × CP kho vận/đơn", uef:"",
+  kpiF:"<b>Kho vận</b> = Số đơn qua kho × CP kho vận/đơn",
+  kpis:[
+   ["CP kho vận/đơn = CP kho ÷ số đơn qua kho",1],
+   ["Số đơn soạn/người/ngày = đơn ÷ nhân sự kho",1]
+  ], own:"Kho vận",
+  acts:[{t:"Tối ưu tuyến trung chuyển về CH",q:"Q3",d:"↓ CP kho/đơn"}]},
+
+ {k:"ebitda", pl:"EBITDA", amt:"6,0",
+  ue:"Số đơn × EBITDA/đơn", uef:"= Số đơn × (OM/đơn − CP indirect/đơn)",
+  kpiF:"<b>EBITDA</b> = Số đơn × EBITDA/đơn (OM/đơn − CP hội sở+VP+kho/đơn)",
+  kpis:[
+   ["EBITDA/đơn = OM/đơn − CP indirect/đơn",1],
+   ["EBITDA tuyệt đối = EBITDA/đơn × tổng số đơn",1]
+  ], own:"CEO",
+  acts:[]},
+
+ {k:"sub", pl:"Lãi vay", amt:"1,0", sub:"chi phí tài chính",
+  ue:"Dư nợ × Lãi suất", uef:"",
+  kpiF:"<b>Lãi vay</b> = Dư nợ vay × Lãi suất bình quân",
+  kpis:[
+   ["Lãi suất vay bình quân = chi phí lãi ÷ dư nợ",1],
+   ["DPO = nợ NCC ÷ mua hàng × 365 (giãn → ↓ vay)",1]
+  ], own:"Kế toán",
+  acts:[{t:"Quản trị dòng tiền, giãn DPO với NCC",q:"Q1",d:"↓ vốn vay"}]},
+
+ {k:"sub", pl:"Khấu hao & khác", amt:"2,0", sub:"depreciation / amortization",
+  ue:"Giá trị đầu tư ÷ Kỳ khấu hao", uef:"",
+  kpiF:"<b>Khấu hao</b> = Giá trị đầu tư ÷ Kỳ khấu hao",
+  kpis:[
+   ["ROI đầu tư CH = lợi nhuận CH ÷ vốn đầu tư CH",1]
+  ], own:"Kế toán",
+  acts:[{t:"Chuẩn suất đầu tư/CH mới theo ROI mục tiêu",q:"Q3",d:"↑ ROI, kiểm soát khấu hao"}]},
+
+ {k:"ebt", pl:"EBT — Lợi nhuận trước thuế", amt:"3,0",
+  ue:"Số đơn × EBT/đơn", uef:"= Số đơn × (EBITDA/đơn − lãi vay/đơn − khấu hao/đơn)",
+  kpiF:"<b>EBT</b> = Số đơn × EBT/đơn (EBITDA/đơn − lãi vay/đơn − khấu hao/đơn)",
+  kpis:[
+   ["EBT/đơn = EBITDA/đơn − lãi vay/đơn − khấu hao/đơn",1]
+  ], own:"CEO · Kế toán",
+  acts:[]}
+];
+
+// ---------- ONLINE ----------
+const ROWS_ON=[
+ {k:"top", pl:"Doanh thu gộp", amt:"112,0",
+  ue:"Số đơn × AOV", uef:"(trước chiết khấu, hoàn)",
+  kpis:[], own:"Sale Online", topNote:"Nền — KPI đặt ở dòng Doanh thu thuần bên dưới",
+  acts:[]},
+
+ {k:"sub minus", pl:"Chiết khấu / khuyến mãi", amt:"7,0", sub:"voucher sàn + shop · cao hơn Offline",
+  ue:"Số đơn có KM × CK TB/đơn", uef:"TikTok chiết khấu sâu hơn các sàn",
+  kpiF:"<b>Chiết khấu</b> = Số đơn có KM × CK TB/đơn (tách voucher sàn tài trợ vs shop tự chi)",
+  kpis:[
+   ["% đơn có khuyến mãi = số đơn KM ÷ tổng đơn",1],
+   ["CK shop tự chi/đơn (không gồm voucher sàn tài trợ)",1],
+   ["CK theo sàn: TikTok vs Shopee vs FB",1]
+  ], own:"Sale Online · MKT",
+  acts:[{t:"Tách voucher sàn tài trợ khỏi CK shop tự chi",q:"Q1",d:"minh bạch CK"}]},
+
+ {k:"sub minus", pl:"Hàng bán trả lại / hoàn hủy", amt:"8,0", sub:"online hoàn/hủy cao — TikTok ~41% rớt",
+  ue:"Số đơn hoàn/hủy × Giá trị TB/đơn", uef:"gồm cả đơn hủy trước giao + hoàn sau giao",
+  kpiF:"<b>Hoàn/hủy</b> = Số đơn hoàn hủy (% hoàn hủy × tổng đơn đặt) × Giá trị TB/đơn",
+  kpis:[
+   ["% đơn thành công = đơn giao thành công ÷ đơn đặt",1],
+   ["% hoàn/hủy theo sàn (TikTok cao nhất)",1]
+  ], own:"Sale Online · TNKH",
+  acts:[{t:"Lọc đơn ảo/bom hàng: xác nhận đơn, hạn chế COD rủi ro",q:"Q2",d:"↑ % đơn thành công"}]},
+
+ {k:"mg", pl:"DOANH THU THUẦN", amt:"100,0",
+  ue:"Số đơn × Doanh thu thuần/đơn", uef:"= Số đơn thành công × AOV thuần",
+  kpiF:"<b>Doanh thu thuần</b> = Traffic × CR phễu × % đơn thành công × AOV thuần",
+  kpis:[
+   ["Traffic theo nguồn = paid + organic + affiliate/KOC + CRM",1],
+   ["CR phễu = % xem→giỏ × % giỏ→đặt",1],
+   ["AOV online = Số SP/đơn × Giá TB/SP",1]
+  ], own:"Sale Online",
+  acts:[
+   {t:"Tối ưu trang SP + content để tăng xem→giỏ",q:"Q1",d:"↑ CR phễu"},
+   {t:"Affiliate/KOC + livestream kéo traffic chất lượng",q:"Q2",d:"↑ traffic"},
+   {t:"Up-sell/cross-sell online + ngưỡng freeship",q:"Q1",d:"↑ AOV"}
+  ]},
+
+ {k:"sub", pl:"Giá vốn hàng bán (COGS)", amt:"36,0", sub:"chất liệu · gia công · phụ liệu",
+  ue:"Số SP bán × Giá vốn/SP", uef:"",
+  kpiF:"<b>Giá vốn</b> = Số SP bán × Giá vốn/SP (mix SP bán online)",
+  kpis:[
+   ["Giá vốn/SP = chất liệu + gia công + phụ liệu /SP",1],
+   ["Mix online: tỷ trọng SP giá thấp kéo giá vốn %",1]
+  ], own:"Cung ứng · Merch",
+  acts:[]},
+
+ {k:"mg", pl:"LỢI NHUẬN GỘP (GM)", amt:"64,0",
+  ue:"Số đơn × Lãi gộp/đơn", uef:"= Số đơn × (AOV thuần − giá vốn/đơn)",
+  kpiF:"<b>Lợi nhuận gộp</b> = Số đơn × Lãi gộp/đơn (AOV thuần − giá vốn/đơn)",
+  kpis:[
+   ["Lãi gộp/đơn online = AOV thuần − giá vốn/đơn",1],
+   ["% đơn đạt lãi gộp > 60% (online thường thấp hơn offline)",1]
+  ], own:"Cung ứng + Merch",
+  acts:[]},
+
+ {k:"sub", pl:"Chi phí Performance", amt:"10,0", sub:"ads chuyển đổi + CPS · online nặng ads hơn",
+  ue:"Số đơn × CPS", uef:"CPS = chi phí bán hàng / tổng số đơn (online cao)",
+  kpiF:"<b>CP Performance</b> = Số đơn × CPS · CPS = chi phí bán hàng ÷ tổng số đơn",
+  kpis:[
+   ["CPS = chi phí bán hàng / tổng số đơn",1],
+   ["CP Ads/đơn = CP ads ÷ số đơn (ROAS)",1],
+   ["ROAS theo sàn = DT từ ads ÷ CP ads",1]
+  ], own:"Sale Online · MKT",
+  acts:[{t:"Cắt ngân sách ads kênh ROAS âm (bài học FB tự chạy có lãi)",q:"Q1",d:"↓ CP ads/đơn"}]},
+
+ {k:"sub", pl:"Trả đối tác sàn", amt:"9,0", sub:"PHÍ SÀN: hoa hồng + phí thanh toán + ship tài trợ",
+  ue:"Số đơn qua sàn × % phí sàn", uef:"Shopee/TikTok thu % trên mỗi đơn",
+  kpiF:"<b>Trả đối tác sàn</b> = Doanh thu qua sàn × % phí sàn (hoa hồng + TT + ship)",
+  kpis:[
+   ["% phí sàn/đơn theo từng sàn (TikTok vs Shopee)",1],
+   ["% doanh thu qua mỗi sàn (phân bổ kênh)",1]
+  ], own:"Sale Online",
+  acts:[{t:"So phí thực từng sàn; dịch tỷ trọng sang sàn phí thấp/biên cao",q:"Q2",d:"↓ phí sàn"}]},
+
+ {k:"mg", pl:"CM1 — sau bán hàng", amt:"45,0",
+  ue:"Số đơn × CM1/đơn", uef:"= Số đơn × (lãi gộp/đơn − CPS − phí sàn/đơn)",
+  kpiF:"<b>CM1</b> = Số đơn × CM1/đơn (lãi gộp/đơn − CPS − phí sàn/đơn)",
+  kpis:[
+   ["CM1/đơn = lãi gộp/đơn − CPS − phí sàn/đơn",1],
+   ["CM1/đơn theo từng sàn (sàn nào thực sự có lãi)",1]
+  ], own:"Sale Online",
+  acts:[]},
+
+ {k:"sub", pl:"Lương & thưởng nhân viên", amt:"9,0", sub:"vận hành sàn + livestream + CSKH · CỐ ĐỊNH",
+  ue:"Số người × Lương TB/người", uef:"đội vận hành TMĐT",
+  kpiF:"<b>Lương & thưởng NV</b> = Số người (vận hành sàn + livestream + CSKH) × Lương TB/người",
+  kpis:[
+   ["Doanh thu/nhân sự online/tháng",1],
+   ["Số đơn xử lý/người/ngày",1]
+  ], own:"Sale Online",
+  acts:[{t:"Chuẩn năng suất đội vận hành sàn theo doanh thu",q:"Q2",d:"↑ năng suất"}]},
+
+ {k:"sub", pl:"Kho vận / đóng gói online", amt:"6,0", sub:"soạn · đóng · ship · CỐ ĐỊNH + biến đổi",
+  ue:"Số đơn × CP kho vận/đơn", uef:"online giao từng đơn lẻ, CP/đơn cao",
+  kpiF:"<b>Kho vận online</b> = Số đơn × CP kho vận/đơn (soạn + đóng + trung chuyển)",
+  kpis:[
+   ["CP kho vận/đơn online",1],
+   ["Số đơn soạn/người/ngày",1]
+  ], own:"Kho vận",
+  acts:[{t:"Tự động hóa soạn đơn, tối ưu đóng gói giảm CP/đơn",q:"Q3",d:"↓ CP kho/đơn"}]},
+
+ {k:"mg", pl:"CM2 — biên kênh ★", amt:"30,0",
+  ue:"Số đơn × CM2/đơn", uef:"= CM1 − nhân sự − kho vận online",
+  kpiF:"<b>CM2</b> = Số đơn × CM2/đơn (CM1/đơn − CP cố định kênh/đơn)",
+  kpis:[
+   ["CM2/đơn online = CM1/đơn − CP cố định/đơn",1],
+   ["CM2 theo từng sàn: sàn nào dương, sàn nào âm",1]
+  ], own:"Sale Online",
+  acts:[
+   {t:"Xếp hạng từng sàn theo CM2; thu nhỏ/bỏ sàn CM2 âm (TikTok?)",q:"ĐD",d:"A.Chung + A.Dương"}
+  ]},
+
+ {k:"sub", pl:"Branding", amt:"9,0", sub:"thu hút KH mới + giữ chân KH cũ",
+  ue:"Số KH mới × CP MKT/KH mới + Số KH cũ × CP MKT/KH cũ", uef:"= CAC + CP giữ chân",
+  kpiF:"<b>Branding</b> = Số KH mới × CAC + Số KH cũ × CP MKT/KH cũ",
+  kpis:[
+   ["CAC = chi phí marketing hiệu suất / số đơn mới",1],
+   ["LTV/CAC = giá trị vòng đời ÷ CAC",1],
+   ["% đơn từ CRM/remarketing (KH cũ)",1]
+  ], own:"Marketing · TNKH",
+  acts:[{t:"Đẩy CRM/remarketing để đơn cũ không tốn CAC lại",q:"Q2",d:"↑ đơn cũ"}]},
+
+ {k:"mg", pl:"OM — lãi vận hành kênh", amt:"21,0",
+  ue:"Số đơn × OM/đơn", uef:"= Số đơn × (CM2/đơn − CP branding/đơn)",
+  kpiF:"<b>OM</b> = Số đơn × OM/đơn (CM2/đơn − CP branding/đơn)",
+  kpis:[
+   ["OM/đơn = CM2/đơn − CP branding/đơn",1]
+  ], own:"Sale Online + MKT",
+  acts:[]},
+
+ {k:"sub", pl:"Lương hội sở phân bổ", amt:"4,0", sub:"HR · IT · Kế toán · HC (phân bổ)",
+  ue:"Phân bổ theo doanh thu kênh", uef:"",
+  kpiF:"<b>Lương hội sở</b> = phân bổ theo tỷ trọng doanh thu kênh",
+  kpis:[["Tỷ lệ phân bổ hội sở/kênh = theo DT kênh",1]], own:"Hội sở",
+  acts:[]},
+
+ {k:"sub", pl:"Văn phòng phân bổ", amt:"2,0", sub:"phân bổ",
+  ue:"Phân bổ theo doanh thu kênh", uef:"",
+  kpiF:"<b>Văn phòng</b> = phân bổ theo tỷ trọng doanh thu kênh",
+  kpis:[["Giảm CP thuê VP/m²",1]], own:"Hội sở",
+  acts:[]},
+
+ {k:"sub", pl:"Kho vận trung tâm phân bổ", amt:"3,0", sub:"phân bổ",
+  ue:"Số đơn × CP kho TT/đơn", uef:"",
+  kpiF:"<b>Kho vận TT</b> = Số đơn × CP kho trung tâm/đơn",
+  kpis:[["CP kho TT/đơn",1]], own:"Kho vận",
+  acts:[]},
+
+ {k:"ebitda", pl:"EBITDA", amt:"12,0",
+  ue:"Số đơn × EBITDA/đơn", uef:"= Số đơn × (OM/đơn − CP indirect/đơn)",
+  kpiF:"<b>EBITDA</b> = Số đơn × EBITDA/đơn (OM/đơn − CP indirect/đơn)",
+  kpis:[["EBITDA/đơn online",1],["EBITDA tuyệt đối kênh online",1]], own:"CEO",
+  acts:[]},
+
+ {k:"sub", pl:"Lãi vay phân bổ", amt:"1,0", sub:"chi phí tài chính",
+  ue:"Phân bổ theo vốn kênh", uef:"",
+  kpiF:"<b>Lãi vay</b> = phân bổ theo vốn lưu động kênh",
+  kpis:[["Lãi suất vay bình quân",1]], own:"Kế toán",
+  acts:[]},
+
+ {k:"sub", pl:"Khấu hao & khác", amt:"2,0", sub:"depreciation",
+  ue:"Giá trị đầu tư ÷ Kỳ khấu hao", uef:"",
+  kpiF:"<b>Khấu hao</b> = Giá trị đầu tư ÷ Kỳ khấu hao",
+  kpis:[["ROI đầu tư công nghệ/kênh",1]], own:"Kế toán",
+  acts:[]},
+
+ {k:"ebt", pl:"EBT — Lợi nhuận trước thuế", amt:"9,0",
+  ue:"Số đơn × EBT/đơn", uef:"= EBITDA − lãi vay − khấu hao",
+  kpiF:"<b>EBT</b> = Số đơn × EBT/đơn",
+  kpis:[["EBT/đơn online",1]], own:"CEO · Kế toán",
+  acts:[]}
+];
+
+// ---------- TỔNG CÔNG TY ----------
+const ROWS_COM=[
+ {k:"top", pl:"Doanh thu gộp", amt:"108,0",
+  ue:"Tổng số đơn × AOV bình quân", uef:"AOV bình quân gia quyền theo tỷ trọng kênh",
+  kpis:[], own:"CEO", topNote:"Hợp nhất 2 kênh — KPI ở dòng Doanh thu thuần",
+  acts:[]},
+
+ {k:"sub minus", pl:"Chiết khấu / khuyến mãi", amt:"5,0", sub:"bình quân 2 kênh",
+  ue:"Số đơn có KM × CK TB/đơn (bình quân mix)", uef:"Online kéo CK bình quân chung lên",
+  kpiF:"<b>Chiết khấu hợp nhất</b> = Σ chiết khấu Offline + Online",
+  kpis:[["% CK toàn công ty theo kênh",1],["Tỷ trọng doanh thu kênh cao CK (online)",1]], own:"CEO · MKT",
+  acts:[{t:"Dịch cơ cấu kênh về phía kênh biên cao (offline)",q:"ĐD",d:"A.Chung"}]},
+
+ {k:"sub minus", pl:"Hàng hoàn / hoàn hủy", amt:"4,0", sub:"bình quân 2 kênh",
+  ue:"Số đơn hoàn × Giá trị TB/đơn hoàn (bình quân mix)", uef:"Online hoàn hủy cao kéo tỷ lệ chung",
+  kpiF:"<b>Hoàn hợp nhất</b> = Σ hoàn Offline + Online",
+  kpis:[["% hoàn toàn công ty theo kênh",1],["% đơn thành công toàn công ty",1]], own:"CEO · TNKH",
+  acts:[]},
+
+ {k:"mg", pl:"DOANH THU THUẦN", amt:"100,0",
+  ue:"Tổng số đơn × DTT/đơn bình quân", uef:"bình quân gia quyền theo tỷ trọng kênh",
+  kpiF:"<b>Doanh thu thuần toàn công ty</b> = DT thuần Offline + DT thuần Online",
+  kpis:[
+   ["Tỷ trọng kênh: Offline % / Online % (2025: online 60% DT, 20% LN)",1],
+   ["Tăng trưởng doanh thu toàn công ty vs 2026",1],
+   ["SSS cửa hàng cũ + tăng trưởng online riêng",1]
+  ], own:"CEO",
+  acts:[
+   {t:"Chốt 2–3 phương án 2027: doanh số, tỷ trọng kênh, mở/đóng CH",q:"ĐD",d:"A.Chung + A.Dương"},
+   {t:"Tách rõ bài toán 2027 (số & kênh) khỏi bài toán 2030 (tệp khách)",q:"ĐD",d:"3 cố vấn"}
+  ]},
+
+ {k:"sub", pl:"Giá vốn hàng bán (COGS)", amt:"36,0", sub:"hợp nhất",
+  ue:"Tổng SP bán × Giá vốn/SP bình quân", uef:"theo mix SP toàn công ty",
+  kpiF:"<b>Giá vốn hợp nhất</b> = Σ giá vốn Offline + Online",
+  kpis:[["GM toàn công ty (mục tiêu 64%)",1],["Vòng quay tồn kho toàn công ty",1]], own:"Cung ứng · Merch",
+  acts:[{t:"Phân tích SKU toàn kênh: mã nào thắng ở đâu",q:"ĐD",d:"A.Chung"}]},
+
+ {k:"mg", pl:"LỢI NHUẬN GỘP (GM)", amt:"64,0",
+  ue:"Tổng số đơn × Lãi gộp/đơn bình quân", uef:"bình quân gia quyền theo mix kênh",
+  kpiF:"<b>Lợi nhuận gộp hợp nhất</b> = Tổng số đơn × Lãi gộp/đơn bình quân",
+  kpis:[["GM hợp nhất = lãi gộp ÷ DT thuần",1]], own:"Cung ứng + Merch",
+  acts:[]},
+
+ {k:"sub", pl:"Chi phí Performance", amt:"7,0", sub:"CPS hợp nhất 2 kênh",
+  ue:"Tổng số đơn × CPS bình quân", uef:"CPS = chi phí bán hàng / tổng số đơn (bình quân mix)",
+  kpiF:"<b>CP Performance hợp nhất</b> = Tổng số đơn × CPS bình quân (mix kênh)",
+  kpis:[["CPS = chi phí bán hàng / tổng số đơn (toàn Cty)",1],["CAC = chi phí marketing hiệu suất / số đơn mới",1]], own:"KD + MKT",
+  acts:[{t:"CAC & CPS 2027 ≤ 2026 ở cả 2 kênh",q:"ĐD",d:"pp Mialala"}]},
+
+ {k:"sub", pl:"Trả đối tác sàn", amt:"4,0", sub:"chủ yếu từ Online",
+  ue:"Số đơn qua sàn × % phí sàn", uef:"chỉ phát sinh ở Online (Offline = 0)",
+  kpiF:"<b>Trả đối tác sàn</b> = phí sàn Online (Offline = 0)",
+  kpis:[["% phí sàn trên DT online",1]], own:"Sale Online",
+  acts:[]},
+
+ {k:"mg", pl:"CM1 — sau bán hàng", amt:"53,0",
+  ue:"Tổng số đơn × CM1/đơn bình quân", uef:"CM1/đơn Offline cao hơn Online (phí sàn)",
+  kpiF:"<b>CM1 hợp nhất</b> = Tổng số đơn × CM1/đơn bình quân (mix kênh)",
+  kpis:[["CM1 theo từng kênh (offline cao hơn online)",1]], own:"CEO",
+  acts:[]},
+
+ {k:"sub", pl:"Tiền thuê mặt bằng", amt:"9,0", sub:"chủ yếu Offline · mục tiêu ~9% DT",
+  ue:"Số m² × Giá thuê/m² (kênh Offline)", uef:"A.Tuấn Anh: mặt bằng nên ~9% DT",
+  kpiF:"<b>Tiền thuê</b> = Σ m² × giá thuê/m² (kênh Offline)",
+  kpis:[["Tiền thuê/doanh thu ≤ ~9%",1],["Doanh thu/m²/tháng",1]], own:"KD · Vận hành",
+  acts:[{t:"Đóng CH TTTM lỗ; kéo mặt bằng về ~9% DT",q:"ĐD",d:"A.Tuấn Anh"}]},
+
+ {k:"sub", pl:"Lương & thưởng nhân viên", amt:"15,0", sub:"toàn bộ nhân sự 2 kênh",
+  ue:"Tổng số người × Lương TB/người", uef:"nhân sự cả 2 kênh",
+  kpiF:"<b>Lương & thưởng NV hợp nhất</b> = Tổng số người × Lương TB/người",
+  kpis:[["Doanh thu/nhân viên toàn công ty",1],["Tỷ lệ nghỉ việc (kiểm theo so cùng nhóm CH)",1]], own:"KD + Nhân sự",
+  acts:[{t:"Kiểm tác động nghỉ việc đúng cách: so cùng tuổi/vùng/mặt bằng CH",q:"ĐD",d:"pp Mialala"}]},
+
+ {k:"sub", pl:"Điện nước - tiện ích - CCDC", amt:"3,0", sub:"chủ yếu Offline",
+  ue:"Số cửa hàng × CP tiện ích/CH", uef:"chủ yếu kênh Offline",
+  kpiF:"<b>Tiện ích + CCDC</b> = Σ cửa hàng × CP tiện ích/CH",
+  kpis:[["CP tiện ích/doanh thu",1]], own:"Vận hành",
+  acts:[]},
+
+ {k:"mg", pl:"CM2 — biên hợp nhất ★", amt:"26,0",
+  ue:"Tổng số đơn × CM2/đơn bình quân", uef:"bình quân gia quyền CM2 2 kênh",
+  kpiF:"<b>CM2 hợp nhất</b> = Tổng số đơn × CM2/đơn bình quân (mix kênh)",
+  kpis:[
+   ["% cửa hàng CM2 dương (offline)",1],
+   ["CM2 từng kênh: kênh nào gánh lãi",1],
+   ["Số tháng hoàn vốn / cửa hàng",1]
+  ], own:"CEO",
+  acts:[
+   {t:"Phân tích toàn bộ CH kể cả đã đóng; đóng CH & thu nhỏ kênh CM2 âm",q:"ĐD",d:"A.Chung + A.Tuấn Anh"}
+  ]},
+
+ {k:"sub", pl:"Branding", amt:"9,0", sub:"thu hút KH mới + giữ chân KH cũ (toàn công ty)",
+  ue:"Số KH mới × CAC + Số KH cũ × CP giữ chân", uef:"tính trên tệp khách toàn công ty",
+  kpiF:"<b>Branding hợp nhất</b> = Số KH mới × CAC + Số KH cũ × CP MKT/KH cũ",
+  kpis:[["LTV/CAC toàn công ty",1],["Cơ cấu khách: số KH mới / số KH cũ",1],["Share of voice (branding như đầu tư ~1,8%)",1]], own:"Marketing · TNKH",
+  acts:[{t:"Tách branding thành đầu tư riêng, đo share of voice",q:"ĐD",d:"pp Mialala"}]},
+
+ {k:"mg", pl:"OM — lãi vận hành", amt:"17,0",
+  ue:"Tổng số đơn × OM/đơn bình quân", uef:"bình quân gia quyền theo mix kênh",
+  kpiF:"<b>OM hợp nhất</b> = Tổng số đơn × OM/đơn bình quân",
+  kpis:[["OM toàn công ty",1]], own:"CEO",
+  acts:[]},
+
+ {k:"sub", pl:"Lương hội sở", amt:"4,0", sub:"HR · IT · Kế toán · HC (cấp công ty)",
+  ue:"Số NV hội sở × Lương/người", uef:"ở cấp công ty, không phân bổ",
+  kpiF:"<b>Lương hội sở</b> = Số NV hội sở × Lương TB/người",
+  kpis:[["Đủ người ghế then chốt (TP Tuyển dụng, TP Research, CVCC Sourcing, TP Merchandise)",1],["Doanh thu/NV hội sở",1]], own:"Hội sở",
+  acts:[{t:"Lấp đủ ghế then chốt; tự động hóa báo cáo To-Cost-of-IT ≤ 3%",q:"Q2",d:"năng suất hội sở"}]},
+
+ {k:"sub", pl:"Văn phòng", amt:"2,0", sub:"thuê VP · vận hành hội sở",
+  ue:"Số m² VP × CP/m²", uef:"",
+  kpiF:"<b>Văn phòng</b> = Số m² VP × CP thuê+tiện ích/m²",
+  kpis:[["Giảm CP thuê VP/m²",1]], own:"Hội sở",
+  acts:[]},
+
+ {k:"sub", pl:"Kho vận trung tâm", amt:"3,0", sub:"lưu kho · trung chuyển cấp công ty",
+  ue:"Số đơn × CP kho vận/đơn", uef:"",
+  kpiF:"<b>Kho vận TT</b> = Số đơn × CP kho vận/đơn",
+  kpis:[["CP kho vận/đơn toàn công ty",1]], own:"Kho vận",
+  acts:[]},
+
+ {k:"ebitda", pl:"EBITDA", amt:"8,0",
+  ue:"Tổng số đơn × EBITDA/đơn bình quân", uef:"= OM − hội sở − VP − kho TT · mục tiêu tối thượng 2027",
+  kpiF:"<b>EBITDA toàn công ty</b> = Tổng số đơn × EBITDA/đơn bình quân (OM − indirect)",
+  kpis:[
+   ["EBITDA tuyệt đối toàn công ty (mục tiêu 2027)",1],
+   ["% EBITDA/DT thuần — CHỐT 1 con số (hiện có 7%/12%/15% đá nhau)",1]
+  ], own:"CEO",
+  acts:[{t:"CHỐT một con số EBITDA SS27 + một con số cả năm, ghi rõ đường lên 15%",q:"ĐD",d:"chị My cảnh báo"}]},
+
+ {k:"sub", pl:"Lãi vay", amt:"1,0", sub:"chi phí tài chính",
+  ue:"Dư nợ × Lãi suất", uef:"",
+  kpiF:"<b>Lãi vay</b> = Dư nợ vay × Lãi suất bình quân",
+  kpis:[["DPO = nợ NCC ÷ mua × 365 (giãn → ↓ vay)",1]], own:"Kế toán",
+  acts:[{t:"Giãn DPO, quản trị dòng tiền",q:"Q1",d:"↓ vốn vay"}]},
+
+ {k:"sub", pl:"Khấu hao & khác", amt:"2,0", sub:"depreciation / amortization",
+  ue:"Giá trị đầu tư ÷ Kỳ khấu hao", uef:"",
+  kpiF:"<b>Khấu hao</b> = Giá trị đầu tư ÷ Kỳ khấu hao",
+  kpis:[["ROI đầu tư CH & công nghệ",1]], own:"Kế toán",
+  acts:[]},
+
+ {k:"ebt", pl:"EBT — Lợi nhuận trước thuế", amt:"5,0",
+  ue:"EBITDA − lãi vay − khấu hao", uef:"sau thuế TNDN 20% là lãi ròng",
+  kpiF:"<b>EBT toàn công ty</b> = EBITDA − lãi vay − khấu hao",
+  kpis:[["EBT & lãi ròng sau thuế (sàn ≥ 10% để không quá mỏng)",1]], own:"CEO · Kế toán",
+  acts:[]}
+];
+
+const DATA = {off: ROWS_OFF, on: ROWS_ON, com: ROWS_COM};
+const body=document.getElementById("body");
+function draw(rows){
+  body.innerHTML="";
+  rows.forEach(r=>{
+  const tr=document.createElement("tr");
+  tr.className=r.k;
+  const minus=r.k.includes("minus");
+  // Bộ 1
+  const plcls="plname"+(minus?" minus":"");
+  let pl=`<td class="c-pl" data-h="Bộ 1 · P&L"><div class="${plcls}">${r.pl}<span class="amt">${r.amt}</span>${r.sub?`<small>${r.sub}</small>`:""}</div></td>`;
+  // Bộ 2 — công thức đơn vị kinh tế (dạng nhân)
+  let ue=`<td class="c-ue" data-h="Bộ 2 · Đơn vị kinh tế"><span class="ue">${r.ue}${r.uef?`<span class="f">${r.uef}</span>`:""}</span></td>`;
+  // Bộ 3 — công thức bung cấp ở trên, dưới là 2-3 KPI chính (★)
+  let kpiInner="";
+  if(r.kpiF){ kpiInner+=`<div class="kpiform">${r.kpiF}</div>`; }
+  const stars=(r.kpis||[]).filter(k=>k[1]);
+  if(stars.length){
+    kpiInner+=`<ul class="kpilist">${stars.map(k=>`<li class="star"><span class="st">★</span>${k[0]}</li>`).join("")}</ul>`;
+  } else if(!r.kpiF){
+    kpiInner=`<span class="kpinote">${r.topNote||'—'}</span>`;
+  }
+  let kpi=`<td class="c-kpi" data-h="Bộ 3 · KPI chính">${kpiInner}${r.own?`<span class="own"><b>${r.own}</b></span>`:""}</td>`;
+  // Bộ 4
+  let act;
+  if(r.acts&&r.acts.length){
+    act=`<td class="c-act" data-h="Bộ 4 · Hành động"><div class="act">${r.acts.map(a=>`<span class="a"><span class="q${a.q==='ĐD'?' qdd':''}">${a.q}</span><b>${a.t}</b> <span class="d">${a.d}</span></span>`).join("")}</div></td>`;
+  } else {
+    act=`<td class="c-act" data-h="Bộ 4 · Hành động"><span style="color:var(--muted);font-size:.72rem;font-style:italic">${(r.k==='mg'||r.k==='ebitda'||r.k==='ebt'||r.k==='top')?'(bậc tổng — kéo bằng các dòng con)':'—'}</span></td>`;
+  }
+  tr.innerHTML=pl+ue+kpi+act;
+  body.appendChild(tr);
+  });
+}
+
+// ===== tab chuyển kênh =====
+const LEAD={
+  off:"Kênh <b>Offline</b>: bán tại cửa hàng riêng. Đặc thù: CR chốt tại quầy, tiền thuê mặt bằng/m², CM2/cửa hàng, trả đối tác sàn = 0.",
+  on:"Kênh <b>Online</b>: bán qua sàn. Đặc thù: CR phễu (xem→giỏ→đặt), % đơn thành công sau hoàn/hủy, <b>phí sàn &gt; 0</b> (Shopee/TikTok), không có thuê mặt bằng — thay bằng CP kho vận/đơn.",
+  com:"<b>Tổng công ty</b>: hợp nhất Offline + Online, hội sở/kho vận ở cấp công ty. Đây là nơi chốt tỷ trọng kênh và một con số EBITDA duy nhất cho 2027."
+};
+const TABTITLE={off:"P&L Offline → Đơn vị kinh tế → KPI → Hành động", on:"P&L Online → Đơn vị kinh tế → KPI → Hành động", com:"P&L Tổng công ty → Đơn vị kinh tế → KPI → Hành động"};
+let cur="off";
+function select(which){
+  cur=which;
+  draw(DATA[which]);
+  document.getElementById("leadNote").innerHTML=LEAD[which];
+  document.getElementById("mainTitle").innerHTML=TABTITLE[which];
+  ["off","on","com"].forEach(t=>{
+    document.getElementById("tab-"+t).setAttribute("aria-selected", t===which?"true":"false");
+  });
+}
+["off","on","com"].forEach(t=>document.getElementById("tab-"+t).addEventListener("click",()=>select(t)));
+select("off");
+</script>
+
+</div>
+</body>
+</html>
